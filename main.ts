@@ -9,8 +9,8 @@ const CANDIDATES: Candidate[] = [
     note: "Chemistry plus a gross human twist",
   },
   {
-    line: "Air hujan dan air galon satu rumus; yang beda cuma harga kemasan dan dosa yang larut.",
-    note: "Same formula, different price and sins",
+    line: "Air mineral dan air got sama-sama H2O; bedanya cuma sertifikat dan siapa yang berani minum.",
+    note: "Same molecule, different paperwork and courage",
   },
   {
     line: "Tidak: H2O-nya identik, tapi rasa, mineral, dan isi perutnya tergantung tanah yang dilewati.",
@@ -29,8 +29,8 @@ const CANDIDATES: Candidate[] = [
     note: "Short contrast, clean science",
   },
   {
-    line: "Semua air sama, kata orang yang belum pernah minum air got.",
-    note: "Punchline answer that never says why",
+    line: "Hujan turun gratis, air galon mahal; molekulnya sama, yang beda cuma siapa yang jual.",
+    note: "Price flip on the same molecule",
   },
   {
     line: "H2O itu cuma alamat; yang bikin beda isi rumahnya: mineral, garam, dan bakteri.",
@@ -39,6 +39,7 @@ const CANDIDATES: Candidate[] = [
 ];
 
 const CLICHE = /air adalah kehidupan|water is life|sumber kehidupan/i;
+const ANSWER = /^(tidak|sama|semua air|h2o)\b/i;
 const REASON = /h2o|molekul|mineral|garam|bakteri|isotop|kandungan|rasa|tanah|polusi|logam|rumus/gi;
 const TURN = /[;:]|—|\btapi\b|\bbedanya\b|\bcuma\b|\bpadahal\b/i;
 const TWIST = /\bsiapa\b|\bkaki\w*\b|\bdosa\b|\bdompet\b|\bgosip\b|\btetangga\b|\bmantan\b|\bjual\b|\bmarketing\b/i;
@@ -62,18 +63,20 @@ function overlap(a: Set<string>, b: Set<string>): number {
 function score(c: Candidate, all: Candidate[]): number {
   const n = [...c.line].length;
   let s = 30;
-  s += n <= 120 ? 20 : n <= 130 ? 5 : -20;
-  if (CLICHE.test(c.line)) s -= 35;
+  // Tight lines win; anything past 130 is already a ramble.
+  s += n <= 110 ? 20 : n <= 120 ? 14 : n <= 130 ? 4 : -20;
+  if (CLICHE.test(c.line)) s -= 40;
+  if (ANSWER.test(c.line)) s += 4;
 
   const reasons = new Set(c.line.toLowerCase().match(REASON) ?? []);
-  s += reasons.size === 0 ? -30 : 10 + Math.min(8, (reasons.size - 1) * 4);
+  s += reasons.size === 0 ? -30 : 12 + Math.min(10, (reasons.size - 1) * 4);
 
-  if (TURN.test(c.line)) s += 10;
-  if (TWIST.test(c.line)) s += 8;
+  if (TURN.test(c.line)) s += 8;
+  if (TWIST.test(c.line)) s += 10;
 
   const mine = words(c.line);
   const twin = Math.max(0, ...all.filter((o) => o !== c).map((o) => overlap(mine, words(o.line))));
-  if (twin > 0.55) s -= 15;
+  if (twin > 0.5) s -= 12;
   return s;
 }
 
